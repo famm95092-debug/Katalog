@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Katalog Toko Online</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+            --danger: #dc3545;
+            --success: #16a34a;
+            --dark: #111827;
+            --light: #f9fafb;
+            --radius: 14px;
+        }
+
+        body {
+            font-family: "Inter", system-ui, sans-serif;
+            background: linear-gradient(180deg, #f8fafc, #eef2ff);
+            margin: 0;
+            padding: 20px;
+            color: #111827;
+        }
+
+        /* Search Bar */
+        .search-container {
+            margin-bottom: 20px;
+        }
+        #searchInput {
+            width: 100%; 
+            padding: 12px; 
+            border-radius: 10px; 
+            border: 1px solid #ddd;
+            box-sizing: border-box; /* Agar padding tidak merusak width */
+        }
+
+        /* Header */
+        header {
+            position: sticky;
+            top: 10px;
+            z-index: 10;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            padding: 16px 20px;
+            border-radius: var(--radius);
+            box-shadow: 0 10px 30px rgba(0,0,0,.08);
+            margin-bottom: 25px;
+        }
+
+        header h2 {
+            margin: 0;
+            font-weight: 700;
+            cursor: default; /* Agar kursor tidak berubah jadi tangan */
+            user-select: none; /* Agar teks tidak terblok saat double click */
+        }
+
+        .admin-btn {
+            background: var(--dark);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-weight: 600;
+            transition: all .2s ease;
+            display: none; /* TERSEMBUNYI SECARA DEFAULT */
+        }
+        .admin-btn:hover {
+            background: #000;
+            transform: translateY(-1px);
+        }
+
+        /* Grid Produk */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: 0 8px 20px rgba(0,0,0,.06);
+            display: flex;
+            flex-direction: column;
+            transition: all .25s ease;
+        }
+        .card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 20px 40px rgba(0,0,0,.12);
+        }
+
+        .card img {
+            width: 100%;
+            height: 210px;
+            object-fit: cover;
+        }
+
+        .card-body {
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex-grow: 1;
+        }
+
+        .card-body b {
+            font-size: 1rem;
+        }
+
+        .price {
+            color: var(--primary);
+            font-weight: 700;
+            font-size: 1.2rem;
+        }
+
+        .btn-buy {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            text-decoration: none;
+            text-align: center;
+            padding: 10px;
+            border-radius: 10px;
+            margin-top: auto;
+            font-weight: 600;
+            transition: all .2s ease;
+        }
+        .btn-buy:hover {
+            opacity: .9;
+            transform: scale(1.02);
+        }
+
+        .btn-delete {
+            background: var(--danger);
+            color: white;
+            border: none;
+            padding: 8px;
+            margin-top: 8px;
+            width: 100%;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* Admin Panel */
+        #adminPanel {
+            display: none;
+            background: white;
+            padding: 24px;
+            border-radius: var(--radius);
+            box-shadow: 0 20px 50px rgba(0,0,0,.15);
+            margin-bottom: 30px;
+            animation: slideDown .3s ease;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 600; }
+
+        input[type="text"], input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid #d1d5db;
+            transition: border .2s;
+            box-sizing: border-box;
+        }
+        input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .preview-img {
+            max-width: 120px;
+            max-height: 120px;
+            margin-top: 10px;
+            border-radius: 12px;
+            display: none;
+        }
+
+        .btn-submit {
+            background: var(--success);
+            color: white;
+            border: none;
+            padding: 12px;
+            width: 100%;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="search-container">
+        <input type="text" id="searchInput" placeholder="Cari produk di sini..." onkeyup="searchProduct()">
+    </div>
+
+    <header>
+        <h2 style="margin:0" ondblclick="toggleAdmin()" title="Klik 2x untuk Admin">Promo Murah Meriah</h2>
+        
+        <button id="logoutBtn" class="admin-btn" onclick="toggleAdmin()">Keluar Admin</button>
+    </header>
+
+    <div id="adminPanel">
+        <h3>Tambah Produk Baru</h3>
+        
+        <div class="form-group">
+            <label>Nama Produk:</label>
+            <input type="text" id="name" placeholder="Nama barang...">
+        </div>
+        
+        <div class="form-group">
+            <label>Harga (Rp):</label>
+            <input type="text" id="price" placeholder="Contoh: 150.000">
+        </div>
+
+        <div class="form-group">
+            <label>Upload Foto:</label>
+            <input type="file" id="imageInput" accept="image/*" onchange="previewImage()">
+            <img id="preview" class="preview-img">
+        </div>
+
+        <div class="form-group">
+            <label>Link Pembelian (WA/Shopee):</label>
+            <input type="text" id="link" placeholder="https://...">
+        </div>
+
+        <button class="btn-submit" onclick="addProduct()">Simpan Produk</button>
+    </div>
+
+    <div class="grid" id="productGrid"></div>
+
+    <script>
+        // -- LOGIC JAVASCRIPT --
+        
+        let products = JSON.parse(localStorage.getItem('products_v2')) || [];
+        let isAdmin = false;
+        let tempImageBase64 = ""; 
+
+        // 1. Search Logic
+        function searchProduct() {
+            const keyword = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = products.filter(p => p.name.toLowerCase().includes(keyword));
+            render(filtered);
+        }
+
+        // 2. Image Logic
+        function previewImage() {
+            const file = document.getElementById('imageInput').files[0];
+            const preview = document.getElementById('preview');
+            
+            if (file) {
+                if (file.size > 2 * 1024 * 1024) {
+                    alert("Ukuran gambar terlalu besar! Maksimal 2MB.");
+                    document.getElementById('imageInput').value = ""; 
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onloadend = function() {
+                    tempImageBase64 = reader.result;
+                    preview.src = reader.result;
+                    preview.style.display = "block";
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // 3. Add Product
+        function addProduct() {
+            const name = document.getElementById('name').value;
+            const price = document.getElementById('price').value;
+            const link = document.getElementById('link').value;
+
+            if (name && price && link && tempImageBase64) {
+                products.push({ name, price, link, image: tempImageBase64 });
+                saveData();
+                render(); // render ulang semua data
+                resetForm();
+                alert("Produk berhasil disimpan!");
+            } else {
+                alert("Mohon lengkapi semua data & upload gambar!");
+            }
+        }
+
+        // 4. Delete Product
+        function deleteProduct(index) {
+            if(confirm("Hapus produk ini?")) {
+                products.splice(index, 1);
+                saveData();
+                render();
+            }
+        }
+
+        // 5. Render Data
+        function render(data = products) { // default parameter
+            const grid = document.getElementById('productGrid');
+            grid.innerHTML = "";
+            
+            data.forEach((p, index) => {
+                // Cari index asli di array utama untuk tombol hapus
+                const realIndex = products.indexOf(p);
+                
+                grid.innerHTML += `
+                    <div class="card">
+                        <img src="${p.image}" alt="${p.name}">
+                        <div class="card-body">
+                            <div><b>${p.name}</b></div>
+                            <div class="price">Rp ${p.price}</div>
+                            <a href="${p.link}" target="_blank" class="btn-buy">Beli</a>
+                            ${isAdmin ? `<button class="btn-delete" onclick="deleteProduct(${realIndex})">Hapus</button>` : ''}
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // Utilities
+        function saveData() { localStorage.setItem('products_v2', JSON.stringify(products)); }
+        
+        function resetForm() {
+            document.getElementById('name').value = "";
+            document.getElementById('price').value = "";
+            document.getElementById('link').value = "";
+            document.getElementById('imageInput').value = "";
+            document.getElementById('preview').style.display = "none";
+            tempImageBase64 = "";
+        }
+
+        // --- SISTEM LOGIN RAHASIA ---
+        function toggleAdmin() {
+            const btn = document.getElementById('logoutBtn');
+            
+            if (!isAdmin) {
+                // Jika belum login -> Tanya Password
+                const pass = prompt("Password Admin:");
+                if (pass === "supermurah") {
+                    isAdmin = true;
+                    document.getElementById('adminPanel').style.display = "block";
+                    btn.style.display = "block"; // Munculkan tombol Logout
+                    render();
+                } else if (pass !== null) { // Jika user tidak klik cancel
+                    alert("Salah password!"); 
+                }
+            } else {
+                // Jika sudah login -> Logout
+                isAdmin = false;
+                document.getElementById('adminPanel').style.display = "none";
+                btn.style.display = "none"; // Sembunyikan tombol Logout
+                render();
+            }
+        }
+
+        // Jalankan saat awal
+        render();
+    </script>
+</body>
+</html>
